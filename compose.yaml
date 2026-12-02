@@ -1,0 +1,63 @@
+# Lab WSO2 cấu hình A: chỉ Todo + Mongo đứng sau WSO2 API Manager (all-in-one).
+# Không dùng gateway/auth của dự án cũ. Nguồn gốc và cách chạy: README.md.
+name: wso2-lab
+
+services:
+  mongo:
+    image: mongo:8.2.12
+    # Todo không dùng transaction nên Mongo đơn lẻ là đủ (khác User cần replica set).
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  apim:
+    image: wso2/wso2am:4.7.0
+    # Cấu hình mặc định + bật Backend JWT (apim/deployment.toml). CSDL H2 nhúng, đủ cho lab.
+    volumes:
+      - ./apim/deployment.toml:/home/wso2carbon/wso2am-4.7.0/repository/conf/deployment.toml:ro
+      - apim-db:/home/wso2carbon/wso2am-4.7.0/repository/database
+    environment:
+      JAVA_OPTS: "-Xms512m -Xmx1536m"
+    mem_limit: 3g
+    ports:
+      - "127.0.0.1:9443:9443" # Publisher, DevPortal, Admin, REST API, token endpoint
+      - "127.0.0.1:8243:8243" # Gateway HTTPS: nơi client gọi API
+      - "127.0.0.1:8280:8280" # Gateway HTTP
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9763/services/Version >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+
+  todo:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: todo
+    environment:
+      PORT: "5003"
+      MONGO_URL: mongodb://mongo:27017/nrapp
+      # Todo vẫn đòi 2 secret này khi khởi động; trong lab chỉ là giá trị giả đủ 32 byte.
+      TODO_INTERNAL_SECRET: lab-only-todo-secret-0123456789abcdef
+      USER_INTERNAL_SECRET: lab-only-user-secret-0123456789abcdef
+      USER_SERVICE_URL: http://user-not-deployed:5000
+      # Chế độ lab: tin JWT backend do WSO2 ký (xem todo/src/common/guards/roles.guard.ts).
+      AUTH_MODE: wso2
+      WSO2_JWKS_URL: https://apim:9443/oauth2/jwks
+      NODE_TLS_REJECT_UNAUTHORIZED: "0" # chỉ vì chứng chỉ mặc định của APIM là tự ký
+      LOG_FORMAT: pretty
+      LOG_LEVEL: debug
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5003:5003" # mở ra máy để so sánh gọi thẳng và gọi qua WSO2
+
+volumes:
+  mongo-data:
+  apim-db:
