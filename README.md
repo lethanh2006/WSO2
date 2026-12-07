@@ -63,7 +63,7 @@ Chạy trên cùng stack với cấu hình C (bật bằng `scripts/lab-up.sh` h
 ./scripts/smoke-test.sh         # 8 phép thử
 ```
 
-**Tình trạng ngày 7/12/2026:** API `TodoAPI` vẫn deploy trên Gateway (`/todo/1.0.0`), nhưng Application `TodoLabApp` không lấy được token mới: WSO2 báo "Error while generating new consumer secret" khi tạo secret mới, còn secret cũ không dùng được (`invalid_client`). Chưa rõ nguyên nhân; nghi vấn (chưa kiểm chứng) là khoá mã hoá nội bộ của WSO2 không được lưu bền (xem cảnh báo "Automatic encryption key generation failed" khi `apim` khởi động). Khôi phục: DevPortal → Applications → xoá `TodoLabApp`, rồi chạy lại `publish-todo-api.sh`. Cấu hình C không bị ảnh hưởng vì không dùng secret của WSO2.
+**Đã sửa ngày 7/12/2026:** trước đó `publish-todo-api.sh` chạy lần hai thì hỏng ở bước 8 ("Error while generating new consumer secret", rồi `invalid_client`). Nguyên nhân: WSO2 4.7.0 bật sẵn chế độ nhiều secret cho một client (`oauth.multiple_client_secrets.enable = true`), nên secret chỉ hiện một lần lúc tạo, `GET oauth-keys` chỉ trả bản che (`NcP*****...`), và đường cũ `regenerate-secret` bị từ chối. Script nay dùng đường mới `generate-secret`. Đã thử trên hai WSO2 4.7.0 mới tinh: lỗi y hệt, có hay không có khoá `[encryption]` cũng vậy, nên không phải do khoá mã hoá như từng nghi. Chi tiết ở mục 17.2 của báo cáo.
 
 Bản `compose.yaml` gốc của cấu hình A (3 container): `git show 99c2b64:compose.yaml`.
 

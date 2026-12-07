@@ -99,18 +99,23 @@ step "8. DevPortal: lấy key (consumer key/secret) của Application, chưa có
 KEYS=$(curlj "${auth_dev[@]}" "$HOST/api/am/devportal/v3/applications/$APP_ID/oauth-keys" \
   | json "json.dumps(next((k for k in d.get('list',[]) if k.get('keyType')=='PRODUCTION' and k.get('keyManager')=='Resident Key Manager'), {}))")
 if [ "$(printf '%s' "$KEYS" | json "bool(d.get('consumerKey'))")" = "True" ]; then
-  # Sinh key lần hai bị từ chối, còn secret mà DevPortal trả lại thì không dùng để xin token được.
-  # Nên giữ consumer key, tạo consumer secret mới (nút "Regenerate Secret" trên DevPortal).
+  # WSO2 4.7.0 bật sẵn "nhiều secret cho một client" (oauth.multiple_client_secrets.enable = true
+  # trong repository/resources/conf/default.json). Hệ quả:
+  #   - secret chỉ hiện MỘT lần, lúc tạo; GET oauth-keys trả bản che (kiểu "NcP*************"),
+  #     dùng bản che xin token thì nhận invalid_client;
+  #   - đường cũ regenerate-secret bị Key Manager từ chối (400, DevPortal trả 500 "General Error").
+  # Đường đúng: generate-secret (tạo thêm một secret, có hạn dùng), đọc secretValue trong kết quả.
   AK=$(printf '%s' "$KEYS" | json "d['consumerKey']")
   MAP_ID=$(printf '%s' "$KEYS" | json "d['keyMappingId']")
-  REGEN=$(curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/applications/$APP_ID/oauth-keys/$MAP_ID/regenerate-secret")
-  AS=$(printf '%s' "$REGEN" | json "d.get('consumerSecret','')")
+  GEN=$(curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/applications/$APP_ID/oauth-keys/$MAP_ID/generate-secret" \
+    -d '{"additionalProperties":{"description":"publish-todo-api.sh","expiresIn":86400}}')
+  AS=$(printf '%s' "$GEN" | json "d.get('secretValue','')")
   if [ -z "$AS" ]; then
-    echo "   WSO2 không tạo được secret mới: $(printf '%s' "$REGEN" | json "d.get('description') or d")" >&2
+    echo "   WSO2 không tạo được secret mới: $(printf '%s' "$GEN" | json "d.get('description') or d")" >&2
     echo "   Khôi phục: DevPortal -> Applications -> xoá $APP_NAME, rồi chạy lại script này (nó tạo lại từ đầu)." >&2
     exit 1
   fi
-  echo "   Application đã có key: giữ consumer key, tạo consumer secret mới"
+  echo "   Application đã có key: giữ consumer key, tạo thêm một consumer secret (hạn 1 ngày)"
 else
   KEYS=$(curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/applications/$APP_ID/generate-keys" \
     -d '{"keyType":"PRODUCTION","grantTypesToBeSupported":["client_credentials","password","refresh_token"],"validityTime":3600}')
