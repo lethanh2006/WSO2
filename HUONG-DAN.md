@@ -355,14 +355,16 @@ Cần người dùng thứ hai không nằm trong `WSO2_ADMIN_SUBJECTS`: tạo u
 
 ### Lấy access token mới
 
-Access token trong `.state/access_token` hết hạn sau 3600 giây kể từ lúc tạo. Cách chắc chắn nhất, không phụ thuộc script: DevPortal, `TodoLabApp`, Production Keys, bấm **Generate Access Token**, chép token vào `.state/access_token`. Hoặc lấy consumer key/secret ở cùng trang rồi:
+Access token trong `.state/access_token` hết hạn sau 3600 giây kể từ lúc tạo. Cách nhanh nhất: chạy lại `./scripts/publish-todo-api.sh`. Script giữ consumer key, tạo thêm một consumer secret (hạn 1 ngày) rồi xin token mới. Cách bằng tay: DevPortal, `TodoLabApp`, Production Keys, bấm **Generate Access Token**, chép token vào `.state/access_token`.
+
+Muốn tự xin token bằng curl thì cần consumer secret **thật**:
 
 ```bash
 curl -k -u "<consumerKey>:<consumerSecret>" -d grant_type=client_credentials \
   https://localhost:9443/oauth2/token
 ```
 
-**Đừng dựa vào `publish-todo-api.sh` để lấy token mới khi Application đã có key.** Mình đã thử: chạy lại với Application đã có key thì không lấy được token. Trên APIM này, REST `generate-token` trả 500 và `regenerate-secret` bị Key Manager từ chối. Cách mình dùng được: xóa Application `TodoLabApp` (DevPortal hoặc `DELETE /api/am/devportal/v3/applications/{id}`) rồi chạy lại script, script tạo lại Application và key (đã chạy thành công từ đầu đến cuối).
+**WSO2 4.7.0 chỉ cho xem secret một lần, lúc tạo.** Bản này bật sẵn chế độ nhiều secret cho một client (`oauth.multiple_client_secrets.enable = true`). Sau lúc tạo, DevPortal và REST `GET .../oauth-keys` chỉ trả bản che (kiểu `NcP*************`); dùng bản che thì nhận `invalid_client`. Muốn có secret dùng được thì tạo secret mới (REST `POST .../oauth-keys/{keyMappingId}/generate-secret`) và chép ngay. Đường cũ `regenerate-secret` bị Key Manager từ chối (400). Script trước ngày 7/12/2026 dùng đúng hai chỗ hỏng này nên chạy lần hai là lỗi; nay đã sửa.
 
 ## 11. Giới hạn và việc chưa làm
 
