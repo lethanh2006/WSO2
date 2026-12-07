@@ -64,6 +64,12 @@ else
 fi
 
 step "4. Publisher: tạo revision và deploy lên Gateway 'Default'"
+# WSO2 giữ tối đa 5 revision mỗi API: xóa revision cũ nhất đang không deploy trước khi tạo mới.
+REVS=$(curlj "${auth_pub[@]}" "$HOST/api/am/publisher/v4/apis/$API_ID/revisions")
+if [ "$(printf '%s' "$REVS" | json "d.get('count',0)")" -ge 5 ]; then
+  OLD=$(printf '%s' "$REVS" | json "next((r['id'] for r in d['list'] if not r.get('deploymentInfo')), '')")
+  [ -n "$OLD" ] && curlj "${auth_pub[@]}" -X DELETE "$HOST/api/am/publisher/v4/apis/$API_ID/revisions/$OLD" >/dev/null
+fi
 REV=$(curlj "${auth_pub[@]}" -X POST "$HOST/api/am/publisher/v4/apis/$API_ID/revisions" \
   -d '{"description":"lab"}' | json "d['id']")
 curlj "${auth_pub[@]}" -X POST "$HOST/api/am/publisher/v4/apis/$API_ID/deploy-revision?revisionId=$REV" \
@@ -89,11 +95,29 @@ curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/subscriptions" \
   -d '{"applicationId":"'"$APP_ID"'","apiId":"'"$API_ID"'","throttlingPolicy":"Unlimited"}' >/dev/null || \
   echo "   (đã subscribe từ trước hoặc API chưa PUBLISHED)"
 
-step "8. DevPortal: sinh key (consumer key/secret) cho Application"
-KEYS=$(curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/applications/$APP_ID/generate-keys" \
-  -d '{"keyType":"PRODUCTION","grantTypesToBeSupported":["client_credentials","password","refresh_token"],"validityTime":3600}')
-AK=$(printf '%s' "$KEYS" | json "d['consumerKey']")
-AS=$(printf '%s' "$KEYS" | json "d['consumerSecret']")
+step "8. DevPortal: lấy key (consumer key/secret) của Application, chưa có thì sinh"
+KEYS=$(curlj "${auth_dev[@]}" "$HOST/api/am/devportal/v3/applications/$APP_ID/oauth-keys" \
+  | json "json.dumps(next((k for k in d.get('list',[]) if k.get('keyType')=='PRODUCTION' and k.get('keyManager')=='Resident Key Manager'), {}))")
+if [ "$(printf '%s' "$KEYS" | json "bool(d.get('consumerKey'))")" = "True" ]; then
+  # Sinh key lần hai bị từ chối, còn secret mà DevPortal trả lại thì không dùng để xin token được.
+  # Nên giữ consumer key, tạo consumer secret mới (nút "Regenerate Secret" trên DevPortal).
+  AK=$(printf '%s' "$KEYS" | json "d['consumerKey']")
+  MAP_ID=$(printf '%s' "$KEYS" | json "d['keyMappingId']")
+  REGEN=$(curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/applications/$APP_ID/oauth-keys/$MAP_ID/regenerate-secret")
+  AS=$(printf '%s' "$REGEN" | json "d.get('consumerSecret','')")
+  if [ -z "$AS" ]; then
+    echo "   WSO2 không tạo được secret mới: $(printf '%s' "$REGEN" | json "d.get('description') or d")" >&2
+    echo "   Khôi phục: DevPortal -> Applications -> xoá $APP_NAME, rồi chạy lại script này (nó tạo lại từ đầu)." >&2
+    exit 1
+  fi
+  echo "   Application đã có key: giữ consumer key, tạo consumer secret mới"
+else
+  KEYS=$(curlj "${auth_dev[@]}" -X POST "$HOST/api/am/devportal/v3/applications/$APP_ID/generate-keys" \
+    -d '{"keyType":"PRODUCTION","grantTypesToBeSupported":["client_credentials","password","refresh_token"],"validityTime":3600}')
+  AK=$(printf '%s' "$KEYS" | json "d['consumerKey']")
+  AS=$(printf '%s' "$KEYS" | json "d['consumerSecret']")
+  echo "   đã sinh key mới"
+fi
 
 step "9. Lấy access token của Application (client_credentials)"
 TOK=$(curl -ksS -X POST "$HOST/oauth2/token" -u "$AK:$AS" -d 'grant_type=client_credentials' | json "d['access_token']")
