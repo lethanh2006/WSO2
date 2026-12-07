@@ -175,6 +175,12 @@ services:
       AUTH_JWT_PRIVATE_KEY_FILE: /keys/auth-jwt-private.pem
       AUTH_JWT_ISSUER: nrapp-auth
       AUTH_JWT_CLIENT_ID: nrapp-web # = consumer key của Application NrappWebApp trên WSO2
+      # Access token sống 15 phút (mặc định của Auth là 7 ngày). Gateway cũ hỏi Auth /introspect ở
+      # MỖI request nên vai trò/tài khoản bị xoá có hiệu lực ngay; WSO2 chỉ kiểm chữ ký, tin vai trò
+      # ghi trong token tới khi token hết hạn. Web tự gọi /auth/refresh khi gặp 401, và refresh đọc
+      # lại vai trò trong CSDL, nên thời hạn ngắn = độ trễ tối đa khi hạ quyền hoặc xoá tài khoản.
+      # Muốn thử nhanh: AUTH_ACCESS_TOKEN_TTL_SECONDS=60 docker compose up -d auth
+      AUTH_ACCESS_TOKEN_TTL_SECONDS: ${AUTH_ACCESS_TOKEN_TTL_SECONDS:-900}
       JWT_SECRET: lab-only-refresh-secret-0123456789abcdef # chỉ còn ký refresh token (HS256)
       AUTH_INTERNAL_SECRET: lab-only-auth-secret-0123456789abcdef
       AUTH_DB_HOST: postgres
