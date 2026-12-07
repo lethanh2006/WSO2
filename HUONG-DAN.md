@@ -23,7 +23,7 @@ Câu hỏi cần trả lời: **nếu thay `gateway` + `auth` của nrapp bằng
 
 Cách trả lời: dựng bản nhỏ nhất. Chỉ Todo + Mongo đứng sau WSO2, không có Auth, User, Mail, Redis, RabbitMQ. Todo được sửa tối thiểu để tin danh tính do WSO2 ký thay vì danh tính do Gateway cũ ký.
 
-Đây là **cấu hình A**: WSO2 tự cấp token (Key Manager nội bộ của WSO2). **Cấu hình B** (chưa làm) là đưa `auth` của nrapp làm Key Manager ngoài, WSO2 chỉ xác minh token do `auth` cấp.
+Đây là **cấu hình A**: WSO2 tự cấp token (Key Manager nội bộ của WSO2). **Cấu hình B** là đưa `auth` của nrapp làm Key Manager ngoài, WSO2 chỉ xác minh token do `auth` cấp. B đã được làm (7/12/2026) trong **cấu hình C**, cùng với đủ hệ thống và hai web: xem [BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md).
 
 ## 2. Bức tranh tổng thể
 
@@ -136,7 +136,7 @@ Kết luận ngắn: WSO2 tốt hơn về lộ khóa, nhưng **yếu hơn ở đ
 | Đổi cách xác minh danh tính trong mỗi service | Nhỏ | Lab chỉ sửa 3 file trong Todo |
 | Role | **Lớn** | WSO2 mặc định không có role của nrapp. Cần ánh xạ từ Key Manager ngoài, claim tùy chỉnh, hoặc service tự tra |
 | Định danh người dùng | **Lớn** | `sub` là UUID của WSO2, Todo lưu ObjectId của User. Lab băm cho có; hệ thống thật phải tra User nội bộ |
-| OTP, đăng nhập Google, đăng ký | Lớn | WSO2 không làm hộ. Cần cấu hình B (giữ `auth` làm Key Manager ngoài) |
+| OTP, đăng nhập Google, đăng ký | Lớn | WSO2 không làm hộ. Cần cấu hình B (giữ `auth` làm Key Manager ngoài), đã làm trong cấu hình C |
 | Socket.IO của chat | Chưa khảo sát | Lab không có chat |
 | Vận hành | Trung bình | WSO2 nặng (khoảng 1,5 GiB RAM, khởi động khoảng 75 giây) |
 
@@ -373,5 +373,5 @@ curl -k -u "<consumerKey>:<consumerSecret>" -d grant_type=client_credentials \
 - Cổng 5003 đang mở ra máy để so sánh gọi thẳng. Trong triển khai thật phải đóng, chỉ cho WSO2 gọi tới Todo.
 - Backend JWT không có `aud` và không chống lặp, nên bù bằng mạng hoặc cấu hình thêm (xem mục 5.2).
 - Định danh người dùng: băm `sub` thành ObjectId chỉ để lab chạy. Hệ thống thật phải tra User nội bộ.
-- Phần Todo đã sửa là **bản sao** trong lab. Bộ test Jest của Todo chưa chạy trên bản sao, chỉ kiểm bằng build và gọi thật.
-- Cấu hình B (đưa `auth` làm Key Manager ngoài, cần đổi Auth sang RS256 và có JWKS) chưa làm.
+- Phần Todo đã sửa là **bản sao** trong lab. (Cập nhật 7/12: bộ test Jest của Todo, Auth, User đã chạy trên bản sao, đều đạt.)
+- Cấu hình B (đưa `auth` làm Key Manager ngoài, cần đổi Auth sang RS256 và có JWKS): đã làm trong cấu hình C, xem [BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md).

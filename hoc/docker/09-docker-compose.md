@@ -8,7 +8,7 @@
 Sau bài này bạn:
 - mô tả nhiều container trong một file YAML và bật tắt bằng một lệnh;
 - biết mỗi khóa trong `compose.yaml` tương ứng với cờ nào của `docker run`;
-- **đọc hiểu từng dòng** [../../compose.yaml](../../compose.yaml) của lab;
+- **đọc hiểu từng dòng** `compose.yaml` của lab (bản cấu hình A, xem ghi chú ở Phần B);
 - dùng các lệnh `docker compose` hằng ngày mà không làm mất dữ liệu.
 
 ## 1. Vấn đề
@@ -170,7 +170,16 @@ Container và mạng bị xóa. Image `hello:1.0` vẫn còn.
 
 ### Phần B: Đọc `compose.yaml` của lab WSO2
 
-Mở [../../compose.yaml](../../compose.yaml) song song với bảng.
+> **Ghi chú (7/12/2026):** bảng dưới đây giải thích bản `compose.yaml` của **cấu hình A** (3 container: `mongo`, `apim`, `todo`). File hiện tại trong thư mục lab đã được mở rộng cho cấu hình C (thêm Auth, User, Mail, Postgres, Redis, RabbitMQ, Mailpit và hai web), dùng thêm vài kỹ thuật chưa học ở bài này. Để đọc đúng bản mà bảng mô tả, in nó ra từ lịch sử git:
+>
+> ```bash
+> cd /mnt/data/webnrapp/wso2-lab
+> git show 99c2b64:compose.yaml | less     # 99c2b64 là commit đầu tiên của lab
+> ```
+>
+> Học xong bài này, đọc tiếp phần giải thích bản mới ở [BAO-CAO-CAU-HINH-C.md](../../BAO-CAO-CAU-HINH-C.md#3-đã-thay-đổi-gì-và-vì-sao).
+
+Mở bản `compose.yaml` ở trên song song với bảng.
 
 | Dòng | Nghĩa | Học ở |
 | --- | --- | --- |
@@ -270,6 +279,6 @@ docker compose down -v             # xóa cả volume: MẤT DỮ LIỆU
 
 ---
 
-**Hết phần 1.** Kiểm tra: bạn có giải thích được từng dòng của [../../Dockerfile](../../Dockerfile) và [../../compose.yaml](../../compose.yaml) không? Nếu được, sang phần 2.
+**Hết phần 1.** Kiểm tra: bạn có giải thích được từng dòng của [../../Dockerfile](../../Dockerfile) và bản `compose.yaml` cấu hình A (`git show 99c2b64:compose.yaml`) không? Nếu được, sang phần 2.
 
 **Tiếp theo:** [Bài 10: Vì sao cần Kubernetes](../k8s/10-vi-sao-can-kubernetes.md)

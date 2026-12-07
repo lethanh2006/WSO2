@@ -1,6 +1,52 @@
-# wso2-lab: cấu hình A (Todo đứng sau WSO2 API Manager)
+# wso2-lab: nrapp chạy sau WSO2 API Manager
 
+Lab thay `gateway` của nrapp bằng WSO2 API Manager 4.7.0 (image công khai `wso2/wso2am:4.7.0`), chạy bằng Docker Compose trên máy.
 
+| Cấu hình | Nội dung | Tài liệu |
+| --- | --- | --- |
+| A | Chỉ Todo sau WSO2; WSO2 tự cấp token (Key Manager nội bộ). API `TodoAPI` ở `/todo/1.0.0` | [HUONG-DAN.md](HUONG-DAN.md), mục "Cấu hình A" bên dưới |
+| B | Auth của nrapp làm Key Manager ngoài: WSO2 chỉ kiểm token do Auth cấp | Gộp vào C |
+| **C** | Cơ chế B + đủ hệ thống (Auth, User, Mail, Postgres, Redis, RabbitMQ, Mailpit) + hai web. Test được luồng đăng nhập OTP → giao việc → theo dõi | **[BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md)** |
+
+Khoá học Docker và Kubernetes đi kèm lab: [hoc/README.md](hoc/README.md).
+
+## Chạy nhanh (cấu hình C)
+
+```bash
+cd /mnt/data/webnrapp/wso2-lab
+scripts/lab-up.sh          # build, chạy nền, cấu hình WSO2, tạo tài khoản mẫu (chạy lại được)
+scripts/test-luong-c.sh    # 42 phép thử bằng curl
+docker compose stop        # tắt, giữ dữ liệu (down -v để xoá sạch)
+```
+
+| Địa chỉ | Là gì | Đăng nhập |
+| --- | --- | --- |
+| http://localhost:3002 | Cổng nhân viên | `nhanvien@nrapp.local` / `User@123` |
+| http://localhost:3003 | Cổng quản trị | `admin@nrapp.local` / `Admin@123` |
+| http://localhost:8025 | Mailpit: lấy mã OTP | |
+| https://localhost:9443/publisher, `/devportal`, `/admin` | Giao diện WSO2 | `admin` / `admin` |
+
+Mật khẩu chỉ dùng cho lab. Chi tiết, ảnh chụp, giới hạn: [BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md).
+
+## Thư mục
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `compose.yaml` | 13 service của cấu hình C (cấu hình A vẫn chạy trên cùng stack) |
+| `apim/deployment.toml` | Cấu hình WSO2: bật Backend JWT, đặt chỉ mục tìm kiếm vào volume |
+| `apim/*-openapi.json` | Route nạp vào WSO2, lấy từ OpenAPI của Gateway cũ (`gateway-openapi.snapshot.json`) |
+| `auth/`, `user/`, `todo/` | Service nrapp chép từ `../backend` rồi sửa để chạy sau WSO2 |
+| `web/Dockerfile` | Build hai web Next.js mà không sửa repo web |
+| `scripts/lab-up.sh` | Bật cả lab cấu hình C |
+| `scripts/setup-wso2-c.sh` | Cấu hình WSO2 cho C: Key Manager, 3 API, Application |
+| `scripts/seed-c.sh` | Tạo tài khoản mẫu |
+| `scripts/test-luong-c.sh`, `lab-lib.sh` | Kiểm thử đầu-cuối bằng curl |
+| `scripts/publish-todo-api.sh`, `smoke-test.sh` | Cấu hình A |
+| `bao-cao/anh/` | Ảnh chụp của báo cáo |
+| `hoc/` | Khoá học Docker, Kubernetes |
+| `.state/` | Token, id sinh ra khi chạy script. Không commit |
+
+## Cấu hình A (giữ lại để đối chiếu)
 
 ```text
 curl ──Bearer access token──▶ WSO2 Gateway :8243 ──X-JWT-Assertion (JWT RS256 do WSO2 ký)──▶ Todo :5003 ──▶ Mongo
@@ -8,54 +54,31 @@ curl ──Bearer access token──▶ WSO2 Gateway :8243 ──X-JWT-Assertion
                               WSO2 Key Manager (cấp token)    ⟵ thay cho `gateway` + `auth` cũ
 ```
 
-Chỉ có 3 container: `apim` (WSO2 4.7.0, CSDL H2 nhúng), `mongo` (Mongo thường), `todo`. Không có Auth, User, Mail, RabbitMQ, Redis.
-
-## Chạy
+Chạy trên cùng stack với cấu hình C (bật bằng `scripts/lab-up.sh` hoặc `docker compose up -d`):
 
 ```bash
-cd /mnt/data/webnrapp/wso2-lab
-docker compose up -d                  # APIM khởi động khoảng 75 giây, dùng khoảng 1,5 GiB RAM
-./scripts/publish-todo-api.sh         # làm bằng REST những việc người dùng làm trên giao diện (9 bước, có in ra)
-./scripts/smoke-test.sh               # 8 phép thử
-docker compose down                   # dừng, giữ dữ liệu (thêm -v để xóa cả dữ liệu)
+./scripts/publish-todo-api.sh   # tạo hoặc cập nhật API TodoAPI, Application TodoLabApp, lấy token (9 bước, có in ra)
+./scripts/smoke-test.sh         # 8 phép thử
 ```
 
-Giao diện (chứng chỉ tự ký nên trình duyệt sẽ cảnh báo), đăng nhập `admin` / `admin` (mặc định của image, chỉ dùng cho lab):
-- Publisher: https://localhost:9443/publisher (xem API `TodoAPI`, revision, nơi deploy)
-- Developer Portal: https://localhost:9443/devportal (xem Application `TodoLabApp`, subscription, key)
-- Admin Portal: https://localhost:9443/admin (throttling policy, Gateway environment)
+**Tình trạng ngày 7/12/2026:** API `TodoAPI` vẫn deploy trên Gateway (`/todo/1.0.0`), nhưng Application `TodoLabApp` không lấy được token mới: WSO2 báo "Error while generating new consumer secret" khi tạo secret mới, còn secret cũ không dùng được (`invalid_client`). Chưa rõ nguyên nhân; nghi vấn (chưa kiểm chứng) là khoá mã hoá nội bộ của WSO2 không được lưu bền (xem cảnh báo "Automatic encryption key generation failed" khi `apim` khởi động). Khôi phục: DevPortal → Applications → xoá `TodoLabApp`, rồi chạy lại `publish-todo-api.sh`. Cấu hình C không bị ảnh hưởng vì không dùng secret của WSO2.
 
-## Todo đã sửa gì so với bản gốc
+Bản `compose.yaml` gốc của cấu hình A (3 container): `git show 99c2b64:compose.yaml`.
 
-Chỉ 3 chỗ, đều trong `todo/src` (đối chiếu với `../backend/todo`):
-- `common/security/wso2-jwt.service.ts` (mới): xác minh `X-JWT-Assertion` bằng JWKS của APIM (RS256, kiểm `iss`, `exp`).
-- `common/guards/roles.guard.ts`: khi `AUTH_MODE=wso2` thì dùng service trên thay cho chữ ký HMAC.
-- `core/core.module.ts`: đăng ký service.
-
-Khi `AUTH_MODE` khác `wso2` thì guard chạy đúng như bản gốc.
-
-## Những gì quan sát được (đã chạy thật)
+### Những gì quan sát được ở cấu hình A (đã chạy thật)
 
 | # | Quan sát |
 |---|---|
 | 1 | WSO2 **không chuyển tiếp `Authorization`** xuống backend. Backend chỉ nhận đúng một header danh tính: `x-jwt-assertion` (cộng vài header kỹ thuật). |
 | 2 | JWT này là RS256, `iss = wso2.org/products/am`, có `sub` (UUID), `enduser`, `subscriber`, `applicationname`, `apicontext`... **Không có claim role, không có `aud`.** |
 | 3 | `kid` trong header JWT khác định dạng `kid` trong JWKS, nên guard thử từng khóa của JWKS thay vì tra theo `kid`. |
-| 4 | Role: WSO2 không biết role của nrapp. Lab tự gán: `WSO2_ADMIN_SUBJECTS` (mặc định `admin@carbon.super`) là `admin`, còn lại là `user`. |
-| 5 | Định danh: `sub` là UUID, còn Todo lưu `createdBy`/`assignedTo` là ObjectId của User. Lần đầu chạy bị lỗi 500 vì đúng chuyện này. Lab băm `sub` thành ObjectId cho có (`toInternalUserId`). **Hệ thống thật phải tra User nội bộ.** |
+| 4 | Role: WSO2 không biết role của nrapp. Lab tự gán: `WSO2_ADMIN_SUBJECTS` (mặc định `admin@carbon.super`) là `admin`, còn lại là `user`. Cấu hình C hết vấn đề này vì WSO2 chép claim `role` từ token của Auth. |
+| 5 | Định danh: `sub` là UUID, còn Todo lưu `createdBy`/`assignedTo` là ObjectId của User. Lab băm `sub` thành ObjectId cho có. Năm việc tạo ở cấu hình A vì thế hiện người tạo là "Người dùng" trong web. Cấu hình C dùng `sub` = id thật của User. |
 | 6 | Đường dẫn: gọi `/todo/1.0.0/my-tasks` thì Todo nhận `/api/todo/my-tasks` (context + version bị cắt, ghép với URL backend `http://todo:5003/api/todo`). |
 | 7 | Khi backend không nối được, WSO2 đánh dấu endpoint `SUSPENDED` (lỗi `303001`) một lúc rồi tự thử lại. |
 | 8 | JWT bị sửa payload hoặc bỏ chữ ký thì bị 401. **Nhưng một JWT thật vẫn gọi thẳng vào Todo được cho đến khi hết hạn**, khác với chữ ký HMAC cũ (hạn 5 phút, dùng một lần). Chặn bằng mạng (Todo chỉ cho WSO2 gọi tới) hoặc bằng claim `aud`/IP, không bằng JWT đơn thuần. |
 
-## Giới hạn, chưa làm
+### Giới hạn của cấu hình A
 
-- Chưa thử nhiều người dùng, nên **chưa kiểm chứng đường 403 theo role** (chỉ có người dùng `admin`).
-- Chưa thử throttling/429 và chưa thử hết hạn token.
-- Cổng `5003` đang mở ra máy để so sánh gọi thẳng; trong cách dùng thật nên đóng.
-- `NODE_TLS_REJECT_UNAUTHORIZED=0` trong `compose.yaml` chỉ vì chứng chỉ mặc định của APIM tự ký.
-- Image công khai `wso2/wso2am:4.7.0`, không phải image tự build của công ty; cấu hình là bản mặc định cộng `[apim.jwt]` (xem `apim/deployment.toml`).
-
-## Bước tiếp theo gợi ý
-
-- **Cấu hình B:** thêm `auth` làm Key Manager ngoài (cần đổi Auth sang RS256 + JWKS), để WSO2 xác minh token do Auth cấp.
-- Thử trên giao diện: đổi throttling policy của Application xuống thấp, gọi liên tục để thấy 429.
+- Chỉ có một người dùng WSO2 (`admin`), nên không kiểm được đường 403 theo vai trò. Cấu hình C đã kiểm (mục 6 của báo cáo).
+- `NODE_TLS_REJECT_UNAUTHORIZED=0` chỉ vì chứng chỉ mặc định của APIM tự ký.

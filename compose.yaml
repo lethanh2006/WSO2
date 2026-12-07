@@ -9,7 +9,8 @@
 #                     ▼
 #                  auth :4000   user :5000   todo :5003   (+ mail, postgres, redis, rabbitmq, mongo)
 #
-# Cấu hình A cũ (API TodoAPI /todo/1.0.0, token do WSO2 cấp) vẫn chạy trên cùng stack này.
+# Cấu hình A cũ (API TodoAPI /todo/1.0.0, token do WSO2 cấp) vẫn nằm trên cùng stack này;
+# tình trạng của nó ghi trong README.md.
 # Cách chạy: README.md và BAO-CAO-CAU-HINH-C.md. Mọi mật khẩu dưới đây chỉ dùng cho lab trên máy.
 name: wso2-lab
 
