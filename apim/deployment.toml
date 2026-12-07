@@ -299,3 +299,15 @@ enable = true
 header = "X-JWT-Assertion"
 signing_algorithm = "SHA256withRSA"
 enable_user_claims = true
+
+# Chỉ mục tìm kiếm (Solr) mà Publisher/DevPortal dùng để LIỆT KÊ và TÌM API. Mặc định nó nằm ở
+# <APIM_HOME>/solr, tức là trong filesystem của container, còn CSDL thì nằm trong volume apim-db.
+# Tạo lại container (docker compose up --force-recreate / --build) làm mất chỉ mục nhưng CSDL vẫn
+# ghi "đã index đến thời điểm X", nên API tạo trước đó không bao giờ được index lại: API vẫn chạy
+# trên Gateway nhưng biến mất khỏi danh sách Publisher và khỏi kết quả ?query=name:...
+# Đặt chỉ mục vào cùng volume với CSDL để hai thứ luôn còn/mất cùng nhau.
+[indexing]
+location = "/home/wso2carbon/wso2am-4.7.0/repository/database/solr-data"
+# Đổi sang mốc thời gian mới (lastaccesstime_1) => index lại toàn bộ một lần ở lần khởi động tới.
+# Nếu sau này xoá thư mục solr-data mà vẫn giữ CSDL, tăng số này lên (2, 3, ...).
+re_indexing = 1
