@@ -11,6 +11,16 @@ Ngày 7/12/2026. Mọi lệnh và kết quả trong báo cáo đã chạy thật
 - **Ba điều cần biết trước khi dùng thật:** (1) đổi vai trò hay xoá tài khoản chỉ có hiệu lực sau tối đa 15 phút, vì WSO2 không hỏi lại Auth ở mỗi request như Gateway cũ; (2) các trang Lịch làm việc, Căn tin, Trò chuyện chưa có dịch vụ phía sau nên báo "Một phần dữ liệu chưa tải được"; (3) WSO2 4.7.0 trả mã 500 thay vì 401 với vài kiểu token hỏng (vẫn chặn đúng). Chi tiết ở mục 9.
 - **Mã nguồn đã commit** trên nhánh `cau-hinh-c` (mục 12).
 
+**Thử ngay** (chi tiết ở mục 4 và mục 5):
+
+```bash
+cd /mnt/data/webnrapp/wso2-lab
+scripts/lab-up.sh          # bật cả lab chạy nền (khoảng 3 phút khi image đã có sẵn)
+scripts/test-luong-c.sh    # 42 phép thử bằng curl
+```
+
+Rồi mở cổng quản trị http://localhost:3003 (`admin@nrapp.local` / `Admin@123`) và cổng nhân viên http://localhost:3002 (`nhanvien@nrapp.local` / `User@123`). Mã OTP lấy ở Mailpit http://localhost:8025.
+
 Mục lục:
 1. [Vấn đề: vì sao lần trước test web bị lỗi](#1-vấn-đề-vì-sao-lần-trước-test-web-bị-lỗi)
 2. [Khái niệm: WSO2 đứng thay Gateway cũ như thế nào](#2-khái-niệm-wso2-đứng-thay-gateway-cũ-như-thế-nào)
@@ -297,6 +307,8 @@ scripts/test-luong-c.sh              # chạy lại 42 phép thử
 | `apim` không khởi động, báo `network ... not found` | Container cũ còn gắn với mạng đã bị xoá | `docker compose up -d --force-recreate apim` |
 | Cổng 3002 hoặc 8280 "address already in use" | Chương trình khác đang dùng cổng | `ss -ltnp \| grep 3002` để tìm và tắt nó |
 | Không thấy email OTP | Thư nằm trong Mailpit, không đi ra ngoài | Mở http://localhost:8025 |
+
+![Xin OTP lần hai trong vòng 60 giây: web báo phải đợi 1 phút](bao-cao/anh/02-admin-gioi-han-otp-429.png)
 
 ---
 
@@ -590,6 +602,7 @@ Trên nhánh `cau-hinh-c` (tách từ `master`). Xem bằng `git log --oneline m
 | `8c6314e` | lab-up.sh: bật cả lab cấu hình C chạy nền bằng một lệnh |
 | `0fff4dd` | Script: đợi Gateway nạp xong API trước khi dùng |
 | `b6596b9` | publish-todo-api.sh: chạy lại được, báo lỗi rõ khi khoá của Application hỏng |
-| (cuối) | Báo cáo này, README, HUONG-DAN, ảnh chụp |
+| `cf546c3` | Báo cáo này, README, HUONG-DAN, ảnh chụp |
+| (cuối) | Bản PDF của báo cáo và script xuất PDF |
 
 Muốn đưa vào `master`: `git checkout master && git merge cau-hinh-c`.
