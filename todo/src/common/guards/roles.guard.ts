@@ -44,9 +44,12 @@ export class RolesGuard implements CanActivate {
       AUTHENTICATED_KEY,
       targets,
     );
+    const request = context.switchToHttp().getRequest<RequestWithContext>();
+    // Lab WSO2: danh tính chỉ đến từ X-JWT-Assertion. Header kiểu gateway cũ do client tự gửi
+    // (WSO2 chuyển tiếp nguyên header của client) bị bỏ ngay, kể cả ở route không cần đăng nhập.
+    if (this.wso2Jwt?.enabled) delete request.headers['x-user-payload'];
     if (!requiredRoles && !requiresAuthentication) return true;
 
-    const request = context.switchToHttp().getRequest<RequestWithContext>();
     if (this.wso2Jwt?.enabled) {
       return this.authenticateWithWso2(request, requiredRoles);
     }
@@ -67,6 +70,11 @@ export class RolesGuard implements CanActivate {
 
     const user = await this.wso2Jwt!.authenticate(assertion);
     request.user = user;
+    // Controller chuyển `x-user-payload` cho UserClient để ký HMAC khi gọi User
+    // (directory-batch, gắn tên người vào task). Không có header này Todo bỏ qua bước gắn tên.
+    request.headers['x-user-payload'] = Buffer.from(
+      JSON.stringify(user),
+    ).toString('base64');
 
     if (requiredRoles) this.assertRole(user, requiredRoles);
     return true;

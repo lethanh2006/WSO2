@@ -6,6 +6,7 @@ import {
 } from 'node:crypto';
 import {
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -15,16 +16,22 @@ import type { AuthenticatedUser } from '../interfaces/authenticated-user.interfa
 
 const ISSUER = 'wso2.org/products/am';
 const CLAIM_ENDUSER = 'http://wso2.org/claims/enduser';
+const OBJECT_ID = /^[0-9a-f]{24}$/;
+const TENANT_SUFFIX = /@carbon\.super$/;
 const KEYS_TTL_MS = 10 * 60_000;
 const CLOCK_SKEW_S = 30;
 
 /**
  * Lab WSO2: thay cho chữ ký HMAC của Gateway cũ. Gateway WSO2 gửi xuống backend đúng một
  * header `X-JWT-Assertion` (JWT RS256); service này xác minh nó bằng JWKS của APIM.
+ * File này giống hệt nhau ở auth, user, todo của lab.
  */
 @Injectable()
 export class Wso2JwtService {
   readonly enabled: boolean;
+  private readonly logger = new Logger(Wso2JwtService.name);
+  // Lab: in claim của Backend JWT ra log để xem WSO2 chuyển xuống những gì (mặc định tắt).
+  private readonly debugClaims: boolean;
   private readonly jwksUrl: string;
   private readonly adminSubjects: Set<string>;
   private keys: KeyObject[] = [];
@@ -32,9 +39,10 @@ export class Wso2JwtService {
 
   constructor(config: ConfigService) {
     this.enabled = config.get<string>('AUTH_MODE') === 'wso2';
+    this.debugClaims = config.get<string>('WSO2_DEBUG_CLAIMS') === 'true';
     this.jwksUrl =
       config.get<string>('WSO2_JWKS_URL') ?? 'https://apim:9443/oauth2/jwks';
-    // JWT mặc định của WSO2 không có claim role, nên lab tự gán role theo người dùng WSO2.
+    // Chỉ dùng cho token do Key Manager của WSO2 cấp (cấu hình A): JWT đó không có role.
     this.adminSubjects = new Set(
       (config.get<string>('WSO2_ADMIN_SUBJECTS') ?? 'admin@carbon.super')
         .split(',')
@@ -49,7 +57,8 @@ export class Wso2JwtService {
     const [header, payload, signature] = parts;
 
     const head = this.parse(header);
-    if (head.alg !== 'RS256') throw this.invalid('Thuật toán JWT không được chấp nhận');
+    if (head.alg !== 'RS256')
+      throw this.invalid('Thuật toán JWT không được chấp nhận');
 
     if (!(await this.signatureMatches(`${header}.${payload}`, signature))) {
       throw this.invalid('Chữ ký JWT không hợp lệ');
@@ -61,12 +70,39 @@ export class Wso2JwtService {
     if (typeof claims.exp !== 'number' || claims.exp + CLOCK_SKEW_S < now) {
       throw this.invalid('JWT đã hết hạn');
     }
-
-    const enduser = claims[CLAIM_ENDUSER];
-    const sub = claims.sub;
-    if (typeof sub !== 'string' || typeof enduser !== 'string') {
-      throw this.invalid('JWT thiếu danh tính người dùng');
+    if (this.debugClaims) {
+      this.logger.log(`Backend JWT claims: ${JSON.stringify(claims)}`);
     }
+    return this.identityOf(claims);
+  }
+
+  /**
+   * Hai nguồn access token, phân biệt bằng claim WSO2 chép sang Backend JWT:
+   * - Cấu hình C: token do Auth cấp (Key Manager ngoài "NrappAuth"). WSO2 chép các claim riêng
+   *   của token đó (`user`, `role`, `email`...) sang Backend JWT, nên `_id` là ObjectId thật của
+   *   tài khoản và role do Auth quyết định.
+   * - Cấu hình A: token do Key Manager của WSO2 cấp, không có role: giữ cách gán của lab cũ.
+   */
+  private identityOf(claims: Record<string, unknown>): AuthenticatedUser {
+    const nested = this.record(claims.user);
+    const id =
+      this.text(nested._id) ??
+      this.text(claims.sub)?.replace(TENANT_SUFFIX, '');
+    const role = this.text(nested.role) ?? this.text(claims.role);
+    if (id && OBJECT_ID.test(id) && role) {
+      const email = this.text(nested.email) ?? this.text(claims.email);
+      const username = this.text(nested.username) ?? this.text(claims.username);
+      return {
+        _id: id,
+        role: role.toLowerCase(),
+        ...(email ? { email } : {}),
+        ...(username ? { username } : {}),
+      };
+    }
+
+    const enduser = this.text(claims[CLAIM_ENDUSER]);
+    const sub = this.text(claims.sub);
+    if (!sub || !enduser) throw this.invalid('JWT thiếu danh tính người dùng');
     return {
       _id: this.toInternalUserId(sub),
       username: enduser,
@@ -110,17 +146,29 @@ export class Wso2JwtService {
   }
 
   /**
-   * Todo lưu `createdBy`/`assignedTo` là ObjectId của User, còn `sub` của WSO2 là UUID. Chỉ cho
-   * lab: băm `sub` thành 24 ký tự hex để mỗi người dùng WSO2 luôn ứng với đúng một ObjectId.
-   * Hệ thống thật phải tra User nội bộ theo `sub` hoặc email, không băm như vậy.
+   * Cấu hình A: Todo lưu `createdBy`/`assignedTo` là ObjectId của User, còn `sub` của WSO2 là
+   * UUID. Chỉ cho lab: băm `sub` thành 24 ký tự hex để mỗi người dùng WSO2 luôn ứng với đúng một
+   * ObjectId. Cấu hình C không cần vì token của Auth mang sẵn ObjectId.
    */
   private toInternalUserId(sub: string): string {
     return createHash('sha256').update(sub).digest('hex').slice(0, 24);
   }
 
+  private record(value: unknown): Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  }
+
+  private text(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
   private parse(part: string): Record<string, unknown> {
     try {
-      return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+      return JSON.parse(
+        Buffer.from(part, 'base64url').toString('utf8'),
+      ) as Record<string, unknown>;
     } catch {
       throw this.invalid('JWT không đọc được');
     }
