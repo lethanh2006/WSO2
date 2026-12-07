@@ -1,19 +1,122 @@
-# Lab WSO2 cấu hình A: chỉ Todo + Mongo đứng sau WSO2 API Manager (all-in-one).
-# Không dùng gateway/auth của dự án cũ. Nguồn gốc và cách chạy: README.md.
+# Lab WSO2, cấu hình C: luồng đầy đủ "đăng nhập -> giao việc -> nhân viên cập nhật" với WSO2 API
+# Manager đứng thay cho `gateway` cũ của nrapp.
+#
+#   trình duyệt ─▶ user-web :3002 / admin-web :3003 (Next.js, BFF phía server)
+#                     │ Authorization: Bearer <access token do Auth ký RS256>
+#                     ▼
+#                  apim :8280 (WSO2 Gateway) ── kiểm token bằng JWKS của Auth (Key Manager "NrappAuth")
+#                     │ X-JWT-Assertion (JWT do WSO2 ký)
+#                     ▼
+#                  auth :4000   user :5000   todo :5003   (+ mail, postgres, redis, rabbitmq, mongo)
+#
+# Cấu hình A cũ (API TodoAPI /todo/1.0.0, token do WSO2 cấp) vẫn chạy trên cùng stack này.
+# Cách chạy: README.md và BAO-CAO-CAU-HINH-C.md. Mọi mật khẩu dưới đây chỉ dùng cho lab trên máy.
 name: wso2-lab
 
+x-node-app: &node-app
+  init: true
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+# Service backend tin JWT do WSO2 ký (header X-JWT-Assertion) thay cho chữ ký HMAC của gateway cũ.
+x-wso2-trust: &wso2-trust
+  AUTH_MODE: wso2
+  WSO2_JWKS_URL: https://apim:9443/oauth2/jwks
+  NODE_TLS_REJECT_UNAUTHORIZED: "0" # chỉ vì chứng chỉ mặc định của APIM là tự ký
+
+# Các service đọc hai kiểu tên biến RabbitMQ khác nhau nên khai cả hai.
+x-rabbitmq-env: &rabbitmq-env
+  Rabbitmq_Host: rabbitmq
+  Rabbitmq_Port: "5672"
+  Rabbitmq_Username: nrapp
+  Rabbitmq_Password: lab-only-rabbit
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: nrapp
+  RABBITMQ_PASSWORD: lab-only-rabbit
+
+x-live: &live
+  test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
+x-ready: &ready
+  test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
 services:
+  # ───────────────────────────── hạ tầng ─────────────────────────────
   mongo:
     image: mongo:8.2.12
-    # Todo không dùng transaction nên Mongo đơn lẻ là đủ (khác User cần replica set).
+    # Replica set một node: User cần transaction khi đồng bộ hồ sơ, Mongo đơn lẻ không có.
+    command: ["--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # Lần đầu tự khởi tạo replica set; chỉ healthy khi node đã là PRIMARY (ghi được).
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) } quit(db.hello().isWritablePrimary ? 0 : 1)"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  postgres:
+    image: postgres:17-alpine
+    # Tài khoản đăng nhập (bảng credentials) và outbox đồng bộ hồ sơ của Auth.
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab-only-postgres
+      POSTGRES_DB: nrapp
+    volumes:
+      - auth-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nrapp"]
       interval: 5s
       timeout: 5s
-      retries: 12
+      retries: 20
 
+  redis:
+    image: redis:7.4.10-alpine
+    # OTP (5 phút), đếm lần nhập sai, id refresh token của Auth.
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.2.7-management-alpine
+    # Hàng đợi send-otp (Auth -> Mail) và user-profile-sync (Auth -> User).
+    hostname: rabbitmq # RabbitMQ gắn dữ liệu với tên node, nên tên máy phải cố định
+    environment:
+      RABBITMQ_DEFAULT_USER: nrapp
+      RABBITMQ_DEFAULT_PASS: lab-only-rabbit
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:15672:15672" # giao diện quản lý RabbitMQ (nrapp / lab-only-rabbit)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    # Máy chủ SMTP giả: giữ lại mọi email OTP để đọc ở http://localhost:8025, không gửi ra ngoài.
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  # ───────────────────────────── WSO2 ─────────────────────────────
   apim:
     image: wso2/wso2am:4.7.0
     # Cấu hình mặc định + bật Backend JWT (apim/deployment.toml). CSDL H2 nhúng, đủ cho lab.
@@ -34,30 +137,175 @@ services:
       retries: 40
       start_period: 60s
 
+  # ───────────────────────────── service nrapp ─────────────────────────────
+  auth-keygen:
+    image: node:22-alpine
+    # Sinh khóa RSA để Auth ký access token, một lần, giữ trong volume auth-keys (giống
+    # initContainer của Kubernetes). Khóa không nằm trong image và không nằm trong git.
+    command:
+      - node
+      - -e
+      - |
+        const fs = require('fs');
+        const crypto = require('crypto');
+        const file = '/keys/auth-jwt-private.pem';
+        if (fs.existsSync(file)) {
+          console.log('khóa đã có:', file);
+        } else {
+          const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+          fs.writeFileSync(file, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+          console.log('đã sinh khóa mới:', file);
+        }
+        fs.chownSync(file, 1000, 1000); // user `node` (uid 1000) của container auth đọc được
+    volumes:
+      - auth-keys:/keys
+
+  auth:
+    <<: *node-app
+    build:
+      context: .
+      args:
+        SERVICE_DIR: auth
+    environment:
+      <<: [*wso2-trust, *rabbitmq-env]
+      PORT: "4000"
+      LOG_FORMAT: pretty
+      LOG_LEVEL: info
+      # Access token: RS256 bằng khóa riêng này, WSO2 tải khóa công khai ở /api/auth/jwks.
+      AUTH_JWT_PRIVATE_KEY_FILE: /keys/auth-jwt-private.pem
+      AUTH_JWT_ISSUER: nrapp-auth
+      AUTH_JWT_CLIENT_ID: nrapp-web # = consumer key của Application NrappWebApp trên WSO2
+      JWT_SECRET: lab-only-refresh-secret-0123456789abcdef # chỉ còn ký refresh token (HS256)
+      AUTH_INTERNAL_SECRET: lab-only-auth-secret-0123456789abcdef
+      AUTH_DB_HOST: postgres
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_USER: postgres
+      AUTH_DB_PASSWORD: lab-only-postgres
+      AUTH_DB_NAME: nrapp
+      AUTH_DB_SSL: "false"
+      REDIS_URL: redis://redis:6379
+      USER_SERVICE: http://user:5000
+    volumes:
+      - auth-keys:/keys:ro
+    depends_on:
+      auth-keygen:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *live
+
+  user:
+    <<: *node-app
+    build:
+      context: .
+      args:
+        SERVICE_DIR: user
+    environment:
+      <<: [*wso2-trust, *rabbitmq-env]
+      PORT: "5000"
+      LOG_FORMAT: pretty
+      LOG_LEVEL: info
+      MONGO_URL: mongodb://mongo:27017/nrapp?directConnection=true
+      MONGO_DB_NAME: nrapp
+      # Todo vẫn gọi thẳng User (directory-batch) bằng chữ ký HMAC với secret này.
+      USER_INTERNAL_SECRET: lab-only-user-secret-0123456789abcdef
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *ready
+
   todo:
+    <<: *node-app
     build:
       context: .
       args:
         SERVICE_DIR: todo
     environment:
+      <<: *wso2-trust
       PORT: "5003"
-      MONGO_URL: mongodb://mongo:27017/nrapp
-      # Todo vẫn đòi 2 secret này khi khởi động; trong lab chỉ là giá trị giả đủ 32 byte.
+      LOG_FORMAT: pretty
+      LOG_LEVEL: info
+      MONGO_URL: mongodb://mongo:27017/nrapp?directConnection=true
+      # Todo vẫn đòi TODO_INTERNAL_SECRET khi khởi động dù chế độ wso2 không dùng tới.
       TODO_INTERNAL_SECRET: lab-only-todo-secret-0123456789abcdef
       USER_INTERNAL_SECRET: lab-only-user-secret-0123456789abcdef
-      USER_SERVICE_URL: http://user-not-deployed:5000
-      # Chế độ lab: tin JWT backend do WSO2 ký (xem todo/src/common/guards/roles.guard.ts).
-      AUTH_MODE: wso2
-      WSO2_JWKS_URL: https://apim:9443/oauth2/jwks
-      NODE_TLS_REJECT_UNAUTHORIZED: "0" # chỉ vì chứng chỉ mặc định của APIM là tự ký
-      LOG_FORMAT: pretty
-      LOG_LEVEL: debug
+      USER_SERVICE_URL: http://user:5000
+      WSO2_DEBUG_CLAIMS: "true" # lab: in claim của X-JWT-Assertion ra log (docker compose logs todo)
     depends_on:
       mongo:
         condition: service_healthy
+      user:
+        condition: service_healthy
     ports:
-      - "127.0.0.1:5003:5003" # mở ra máy để so sánh gọi thẳng và gọi qua WSO2
+      - "127.0.0.1:5003:5003" # mở ra máy chỉ để thử gọi thẳng (bỏ qua WSO2); bản thật phải đóng
+    healthcheck: *ready
+
+  mail:
+    <<: *node-app
+    # Không sửa gì nên build thẳng từ mã gốc ../backend/mail.
+    build:
+      context: ../backend
+      dockerfile: docker/node-service.Dockerfile
+      args:
+        SERVICE_DIR: mail
+    environment:
+      <<: *rabbitmq-env
+      PORT: "5001"
+      LOG_FORMAT: pretty
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_AUTH: "false"
+      MAIL_FROM: "NRApp Lab <no-reply@nrapp.local>"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck: *live
+
+  # ───────────────────────────── web (Next.js) ─────────────────────────────
+  # Không sửa repo web: Dockerfile ở web/, mã nguồn đi vào qua additional_contexts.
+  # BFF phía server gọi WSO2 trong mạng Compose; trình duyệt chỉ nói chuyện với web.
+  user-web:
+    build:
+      context: ./web
+      additional_contexts:
+        app: ../nrapp-user-web
+    environment:
+      NRAPP_API_URL: http://apim:8280/api
+      NRAPP_API_TIMEOUT_MS: "15000"
+      NRAPP_COOKIE_SECURE: "false" # chạy http://localhost nên cookie không đặt cờ Secure
+    ports:
+      - "127.0.0.1:3002:3000" # cổng nhân viên
+    depends_on:
+      apim:
+        condition: service_healthy
+
+  admin-web:
+    build:
+      context: ./web
+      additional_contexts:
+        app: ../nrapp-admin-web
+    environment:
+      NRAPP_API_URL: http://apim:8280/api
+      NRAPP_API_TIMEOUT_MS: "15000"
+      NRAPP_COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:3003:3000" # cổng quản trị
+    depends_on:
+      apim:
+        condition: service_healthy
 
 volumes:
   mongo-data:
   apim-db:
+  auth-postgres-data:
+  rabbitmq-data:
+  auth-keys:
