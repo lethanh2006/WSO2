@@ -1,0 +1,26 @@
+# Bài 9: hai service, mô phỏng đúng hình dạng của lab WSO2 (cổng vào phía trước, ứng dụng phía sau)
+name: hoc-compose
+
+services:
+  app:
+    build: ../hello                 # build image từ Dockerfile của bài 5
+    image: hello:1.0                # đặt tên cho image vừa build
+    environment:
+      GREETING: "Xin chào qua Compose"
+    healthcheck:                    # Compose hỏi định kỳ "còn khỏe không?"
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # Không có "ports": app KHÔNG mở ra máy, chỉ nginx gọi được nó qua mạng nội bộ
+
+  web:
+    image: nginx:1.29-alpine
+    ports:
+      - "127.0.0.1:8088:80"         # máy:container, chỉ máy bạn truy cập được
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy  # chỉ bật web khi app đã khỏe

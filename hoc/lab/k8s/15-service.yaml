@@ -1,0 +1,26 @@
+# Bài 15: Service cho các Pod có nhãn app=hello một địa chỉ và một tên DNS cố định.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello                 # tên này trở thành tên DNS: hello, hello.default, hello.default.svc.cluster.local
+spec:
+  type: ClusterIP             # mặc định: chỉ gọi được từ BÊN TRONG cụm
+  selector:
+    app: hello                # gửi traffic tới mọi Pod đang Ready có nhãn này
+  ports:
+    - port: 80                # cổng của Service
+      targetPort: 3000        # cổng của container trong Pod
+---
+# Cùng nhóm Pod, nhưng mở thêm ra ngoài cụm qua cổng 30080 trên mọi node
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-nodeport
+spec:
+  type: NodePort
+  selector:
+    app: hello
+  ports:
+    - port: 80
+      targetPort: 3000
+      nodePort: 30080         # phải nằm trong khoảng 30000-32767

@@ -1,0 +1,30 @@
+# Bài 17: xin một ổ đĩa (PersistentVolumeClaim) và gắn vào Pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: so-ghi
+spec:
+  accessModes:
+    - ReadWriteOnce               # một node được gắn để đọc/ghi tại một thời điểm
+  resources:
+    requests:
+      storage: 100Mi              # dung lượng xin
+  # không ghi storageClassName: dùng StorageClass mặc định của cụm (kind: "standard")
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ghi-so
+spec:
+  containers:
+    - name: ghi-so
+      image: alpine
+      # mỗi lần Pod khởi động: ghi thêm một dòng, in cả file, rồi ngủ
+      command: ["sh", "-c", "echo \"Pod $(hostname) khởi động lúc $(date +%T)\" >> /data/so.txt; cat /data/so.txt; sleep 3600"]
+      volumeMounts:
+        - name: du-lieu
+          mountPath: /data          # đường dẫn bên trong container
+  volumes:
+    - name: du-lieu
+      persistentVolumeClaim:
+        claimName: so-ghi           # trỏ tới PVC ở trên

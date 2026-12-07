@@ -1,0 +1,92 @@
+# Bài 19: Todo. Tương đương service "todo" trong ../../../../compose.yaml
+#
+# Cấu hình thường -> ConfigMap. Các khóa giống hệt "environment:" trong compose.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-config
+  namespace: todo-lab
+data:
+  PORT: "5003"
+  MONGO_URL: mongodb://mongo:27017/nrapp      # "mongo" = tên Service ở 10-mongo.yaml
+  USER_SERVICE_URL: http://user-not-deployed:5000
+  AUTH_MODE: wso2
+  WSO2_JWKS_URL: https://apim:9443/oauth2/jwks  # cụm này KHÔNG có WSO2, nên gọi API sẽ bị 401
+  LOG_FORMAT: pretty
+  LOG_LEVEL: debug
+---
+# Bí mật -> Secret. Đây vẫn là giá trị giả của lab, KHÔNG đưa bí mật thật vào file trong git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: todo-secret
+  namespace: todo-lab
+type: Opaque
+stringData:
+  TODO_INTERNAL_SECRET: lab-only-todo-secret-0123456789abcdef
+  USER_INTERNAL_SECRET: lab-only-user-secret-0123456789abcdef
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo
+  namespace: todo-lab
+spec:
+  replicas: 2                                  # Compose chỉ chạy 1 bản; ở đây chạy 2 cho thấy chia tải
+  selector:
+    matchLabels:
+      app: todo
+  template:
+    metadata:
+      labels:
+        app: todo
+    spec:
+      containers:
+        - name: todo
+          image: todo:lab                      # image tự build, phải nạp vào kind (không có trên Docker Hub)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5003
+          envFrom:
+            - configMapRef:
+                name: todo-config
+            - secretRef:
+                name: todo-secret
+          # Chờ ứng dụng khởi động: tối đa 30 x 2 = 60 giây. Trong lúc này hai probe kia chưa chạy.
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 5003
+            periodSeconds: 2
+            failureThreshold: 30
+          # Chỉ nhận request khi đã nối được Mongo (/health/ready kiểm tra Mongo)
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 5003
+            periodSeconds: 5
+          # Tiến trình treo thì restart
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 5003
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo
+  namespace: todo-lab
+spec:
+  selector:
+    app: todo
+  ports:
+    - port: 5003
+      targetPort: 5003

@@ -1,0 +1,795 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "TodoAPI",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/my-tasks": {
+      "get": {
+        "operationId": "TodoController_getMyTasks",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "todo",
+                "in_progress",
+                "done",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "priority",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "Trường sắp xếp",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "deadline",
+                "priority",
+                "createdAt",
+                "title",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Thứ tự sắp xếp",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "deadlineFrom",
+            "required": false,
+            "in": "query",
+            "description": "Hạn chót từ ngày (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deadlineTo",
+            "required": false,
+            "in": "query",
+            "description": "Hạn chót đến ngày (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Tìm trong tiêu đề và mô tả",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy danh sách công việc của người dùng hiện tại",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/{id}/status": {
+      "patch": {
+        "operationId": "TodoController_updateTaskStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật trạng thái của một công việc",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/": {
+      "post": {
+        "operationId": "TodoController_createTask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Tạo công việc mới (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      },
+      "get": {
+        "operationId": "TodoController_getAllTasks",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "todo",
+                "in_progress",
+                "done",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "priority",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "Trường sắp xếp",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "deadline",
+                "priority",
+                "createdAt",
+                "title",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Thứ tự sắp xếp",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "deadlineFrom",
+            "required": false,
+            "in": "query",
+            "description": "Hạn chót từ ngày (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deadlineTo",
+            "required": false,
+            "in": "query",
+            "description": "Hạn chót đến ngày (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Tìm trong tiêu đề và mô tả",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "assignedTo",
+            "required": false,
+            "in": "query",
+            "description": "Lọc theo người được giao",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdBy",
+            "required": false,
+            "in": "query",
+            "description": "Lọc theo người tạo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy tất cả công việc (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/{id}/assign": {
+      "patch": {
+        "operationId": "TodoController_assignTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Giao lại công việc cho người dùng (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/{id}": {
+      "patch": {
+        "operationId": "TodoController_updateTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật nội dung công việc (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      },
+      "get": {
+        "operationId": "TodoController_getTaskById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy chi tiết công việc được phép truy cập",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      },
+      "delete": {
+        "operationId": "TodoController_deleteTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Xóa công việc (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/{id}/priority": {
+      "patch": {
+        "operationId": "TodoController_updatePriority",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskPriorityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật mức độ ưu tiên của công việc (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/{id}/deadline": {
+      "patch": {
+        "operationId": "TodoController_updateDeadline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskDeadlineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật hạn chót công việc (ADMIN, MANAGER, CHEF)",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/{id}/progress": {
+      "patch": {
+        "operationId": "TodoController_updateProgress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "507f1f77bcf86cd799439011",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskProgressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật tiến độ hoàn thành % của công việc",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/overdue": {
+      "get": {
+        "operationId": "TodoController_getOverdue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy danh sách các công việc đã quá hạn chót",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/upcoming-deadline": {
+      "get": {
+        "operationId": "TodoController_getUpcomingDeadline",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "Số ngày sắp tới để lọc hạn chót (mặc định 3)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 30,
+              "default": 3,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy danh sách các công việc sắp đến hạn chót trong N ngày",
+        "tags": [
+          "Api Todo"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AssignTaskDto": {
+        "type": "object",
+        "properties": {
+          "assignedTo": {
+            "type": "string",
+            "example": "userId456",
+            "description": "ID của người dùng được giao việc"
+          }
+        },
+        "required": [
+          "assignedTo"
+        ]
+      },
+      "CreateTaskDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Báo cáo doanh thu",
+            "description": "Tiêu đề của công việc cần làm"
+          },
+          "description": {
+            "type": "string",
+            "example": "Hoàn thành báo cáo quý trước thứ Sáu",
+            "description": "Mô tả chi tiết về công việc"
+          },
+          "priority": {
+            "type": "string",
+            "example": "urgent",
+            "description": "Mức độ ưu tiên (low, medium, high, urgent)",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          },
+          "deadline": {
+            "type": "string",
+            "example": "2026-07-20T17:00:00.000Z",
+            "description": "Thời hạn hoàn thành công việc"
+          },
+          "assignedTo": {
+            "type": "string",
+            "example": "userId456",
+            "description": "ID của người dùng được phân công việc"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateTaskDeadlineDto": {
+        "type": "object",
+        "properties": {
+          "deadline": {
+            "type": "string",
+            "description": "Hạn chót công việc định dạng ISO 8601",
+            "example": "2026-12-31T23:59:59.000Z"
+          }
+        },
+        "required": [
+          "deadline"
+        ]
+      },
+      "UpdateTaskDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Báo cáo doanh thu đã điều chỉnh"
+          },
+          "description": {
+            "type": "string",
+            "example": "Hoàn thành trước cuộc họp tuần",
+            "nullable": true,
+            "description": "Truyền null để xoá mô tả"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          },
+          "deadline": {
+            "type": "string",
+            "example": "2026-07-20T17:00:00.000Z",
+            "nullable": true,
+            "description": "Truyền null để xoá thời hạn"
+          }
+        }
+      },
+      "UpdateTaskPriorityDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "string",
+            "example": "urgent",
+            "description": "Mức độ ưu tiên mới của công việc (low, medium, high, urgent)",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          }
+        },
+        "required": [
+          "priority"
+        ]
+      },
+      "UpdateTaskProgressDto": {
+        "type": "object",
+        "properties": {
+          "progress": {
+            "type": "number",
+            "description": "Tiến độ hoàn thành của công việc (0 - 100%)",
+            "example": 70,
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "progress"
+        ]
+      },
+      "UpdateTaskStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "done",
+              "cancelled"
+            ],
+            "example": "done",
+            "description": "Trạng thái mới của công việc"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    }
+  }
+}

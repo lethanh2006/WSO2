@@ -1,0 +1,7 @@
+# Thứ tự XẤU: chép mã nguồn TRƯỚC bước chậm.
+# Sửa app.js là bước RUN phía sau mất cache, phải chạy lại 8 giây.
+FROM node:22-alpine
+WORKDIR /app
+COPY app.js .
+RUN sleep 8 && echo "giả lập cài thư viện" > /deps.txt
+CMD ["node", "app.js"]

@@ -1,0 +1,17 @@
+# Bài 13: một Pod đơn lẻ. Thực tế hiếm khi tạo Pod trực tiếp như thế này (xem bài 14).
+apiVersion: v1          # nhóm API và phiên bản; Pod thuộc nhóm "core" nên chỉ ghi v1
+kind: Pod               # loại đối tượng
+metadata:
+  name: hello           # tên, duy nhất trong namespace
+  labels:               # nhãn: cặp khóa=giá trị để chọn/nhóm đối tượng
+    app: hello
+spec:                   # TRẠNG THÁI MONG MUỐN: bạn muốn Pod này trông như thế nào
+  containers:
+    - name: hello
+      image: hello:1.0
+      imagePullPolicy: IfNotPresent   # image đã nạp sẵn vào node, đừng tải từ Docker Hub
+      ports:
+        - containerPort: 3000
+      env:
+        - name: GREETING
+          value: "Chào Kubernetes"

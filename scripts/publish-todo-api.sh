@@ -36,33 +36,31 @@ step "2. Lấy token quản trị (scope Publisher)"
 PUB=$(token "apim:api_view apim:api_create apim:api_publish apim:api_manage")
 auth_pub=(-H "Authorization: Bearer $PUB")
 
-step "3. Publisher: tạo API $API_NAME ($API_CONTEXT/$API_VERSION) trỏ tới $BACKEND"
+step "3. Publisher: nạp API $API_NAME ($API_CONTEXT/$API_VERSION) từ apim/todo-openapi.json, backend $BACKEND"
+# apim/todo-openapi.json là 13 route /api/todo lấy từ OpenAPI của Gateway cũ (scripts/make-todo-openapi.py).
+# Mỗi route thành một resource riêng, route không khai báo thì Gateway chặn (404/405).
+OPENAPI="$(cd "$(dirname "$0")/.." && pwd)/apim/todo-openapi.json"
 API_ID=$(curlj "${auth_pub[@]}" "$HOST/api/am/publisher/v4/apis?query=name:$API_NAME" \
   | json "next((a['id'] for a in d.get('list',[]) if a['name']=='$API_NAME'), '')")
 if [ -z "$API_ID" ]; then
-  OPS=$(python3 - <<'PY'
-import json
-print(json.dumps([{"target":"/*","verb":v,"authType":"Application & Application User","throttlingPolicy":"Unlimited"}
-  for v in ["GET","POST","PUT","PATCH","DELETE"]]))
-PY
-)
-  BODY=$(python3 - "$API_NAME" "$API_CONTEXT" "$API_VERSION" "$BACKEND" "$OPS" <<'PY'
+  PROPS=$(python3 - "$API_NAME" "$API_CONTEXT" "$API_VERSION" "$BACKEND" <<'PY'
 import json,sys
-name,ctx,ver,backend,ops=sys.argv[1:6]
+name,ctx,ver,backend=sys.argv[1:5]
 print(json.dumps({
-  "name":name,"context":ctx,"version":ver,"type":"HTTP","policies":["Unlimited"],
+  "name":name,"context":ctx,"version":ver,"policies":["Unlimited"],
   "endpointConfig":{"endpoint_type":"http",
     "production_endpoints":{"url":backend},"sandbox_endpoints":{"url":backend}},
-  "operations":json.loads(ops),
-  "securityScheme":["oauth2"],
-  "gatewayType":"wso2/synapse",
+  "securityScheme":["oauth2"],"gatewayType":"wso2/synapse",
 }))
 PY
 )
-  API_ID=$(curlj "${auth_pub[@]}" -X POST "$HOST/api/am/publisher/v4/apis" -d "$BODY" | json "d['id']")
+  API_ID=$(curl -ksS "${auth_pub[@]}" -X POST "$HOST/api/am/publisher/v4/apis/import-openapi" \
+    -F "file=@$OPENAPI;type=application/json" -F "additionalProperties=$PROPS" | json "d['id']")
   echo "   đã tạo API id=$API_ID"
 else
-  echo "   API đã có sẵn id=$API_ID"
+  curl -ksS "${auth_pub[@]}" -X PUT "$HOST/api/am/publisher/v4/apis/$API_ID/swagger" \
+    -F "apiDefinition=@$OPENAPI;type=application/json" >/dev/null
+  echo "   API đã có (id=$API_ID), đã cập nhật lại resource từ OpenAPI"
 fi
 
 step "4. Publisher: tạo revision và deploy lên Gateway 'Default'"
