@@ -1,0 +1,387 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "NrappAuthAPI",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Đăng ký tài khoản mới (PUBLIC)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "None",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Đăng nhập bước 1 — verify password, gửi OTP (PUBLIC)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "None",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/verify": {
+      "post": {
+        "operationId": "AuthController_verifyOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Đăng nhập bước 2 — xác thực OTP, nhận token (PUBLIC)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "None",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Làm mới Access Token (PUBLIC)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "None",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/login-google": {
+      "post": {
+        "operationId": "AuthController_loginWithGoogle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginGoogleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Đăng nhập bằng Google (PUBLIC)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "None",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "AuthController_getMyProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy thông tin auth của bản thân (USER)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      },
+      "delete": {
+        "operationId": "AuthController_deleteMyAccount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Xóa tài khoản của bản thân (USER)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/me/email": {
+      "patch": {
+        "operationId": "AuthController_updateMyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật email của bản thân (USER)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/users/{userId}": {
+      "get": {
+        "operationId": "AuthController_getUserProfileByAdmin",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy thông tin auth của user bất kỳ (ADMIN)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      },
+      "delete": {
+        "operationId": "AuthController_deleteUserByAdmin",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Xóa tài khoản của user bất kỳ (ADMIN)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    },
+    "/users/{userId}/role": {
+      "patch": {
+        "operationId": "AuthController_updateUserRole",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật vai trò người dùng (ADMIN)",
+        "tags": [
+          "Api Auth"
+        ],
+        "x-auth-type": "Application & Application User",
+        "x-throttling-tier": "Unlimited"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com",
+            "description": "Địa chỉ email đăng nhập"
+          },
+          "password": {
+            "type": "string",
+            "example": "password123",
+            "description": "Mật khẩu đăng nhập"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "LoginGoogleDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "google-oauth-token-string",
+            "description": "OAuth2 token nhận từ Google"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token do Auth Service cấp"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com",
+            "description": "Địa chỉ email của người dùng"
+          },
+          "password": {
+            "type": "string",
+            "example": "password123",
+            "description": "Mật khẩu đăng nhập (ít nhất 6 ký tự)"
+          },
+          "username": {
+            "type": "string",
+            "example": "username123",
+            "description": "Tên tài khoản người dùng"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "username"
+        ]
+      },
+      "UpdateEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "new-email@example.com",
+            "description": "Địa chỉ email mới cần cập nhật"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com",
+            "description": "Địa chỉ email đã đăng nhập/đăng ký"
+          },
+          "otp": {
+            "type": "string",
+            "example": "123456",
+            "description": "Mã xác thực OTP (gồm 6 chữ số)"
+          }
+        },
+        "required": [
+          "email",
+          "otp"
+        ]
+      }
+    }
+  }
+}
