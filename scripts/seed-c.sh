@@ -60,9 +60,16 @@ else
   login_otp "$ADMIN_EMAIL" "$ADMIN_PASS" "$STATE_DIR/login-admin.json"
   T=$(pyjson "$STATE_DIR/login-admin.json" "d['token']")
   ID=$(pyjson "$STATE_DIR/login-admin.json" "d['user']['_id']")
-  curl -sS -m 20 -X PATCH "$GW/auth/users/$ID/role" -H "Authorization: Bearer $T" \
-    -H 'Content-Type: application/json' -d '{"role":"admin"}' | sed 's/^/   /'
-  echo
+  # Ngay sau setup, Gateway có thể chưa nhận xong Key Manager/subscription (đồng bộ qua sự kiện),
+  # nên 401/403 ở vài lần đầu thì thử lại.
+  for i in $(seq 1 10); do
+    code=$(curl -sS -m 20 -o "$STATE_DIR/role.json" -w '%{http_code}' -X PATCH "$GW/auth/users/$ID/role" \
+      -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"role":"admin"}')
+    [ "$code" = 200 ] && break
+    sleep 3
+  done
+  [ "$code" = 200 ] || { echo "   đổi vai trò thất bại: HTTP $code $(cat "$STATE_DIR/role.json")" >&2; exit 1; }
+  echo "   PATCH /api/auth/users/$ID/role -> $(pyjson "$STATE_DIR/role.json" "d.get('message')")"
   for i in $(seq 1 30); do
     [ "$(mongo_role "$ADMIN_EMAIL")" = admin ] && break
     sleep 0.5

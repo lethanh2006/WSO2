@@ -22,8 +22,9 @@ docker compose up -d --build --wait --wait-timeout 900
 
 echo
 echo "== 2. Cấu hình WSO2"
-# Gateway nạp API từ CSDL ngay sau khi khởi động; đợi tối đa 60 giây để phân biệt
-# "chưa có API" (404) với "có API, thiếu token" (401).
+# Gateway nạp API từ CSDL sau khi khởi động; đợi tối đa 60 giây để phân biệt
+# "chưa có API" (404) với "có API, thiếu token" (401). Lần chạy đầu tiên sẽ đợi đủ 60 giây.
+echo "   Kiểm tra Gateway đã có API chưa (tối đa 60 giây)..."
 code=000
 for i in $(seq 1 30); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$GW/todo/my-tasks" || true)

@@ -163,6 +163,22 @@ for item in "${api_ids[@]}"; do
   fi
 done
 
+step "7. Đợi Gateway nạp xong 3 API"
+# Deploy revision là bất đồng bộ: Publisher báo xong nhưng Gateway còn phải kéo artifact về (vài giây
+# tới vài chục giây). Gọi ngay thì Gateway trả 404 "requested resource is not available". Route cần
+# đăng nhập mà trả 401 (thiếu token) nghĩa là Gateway đã có API đó.
+GW_HTTP="${GW_HTTP:-http://localhost:8280}"
+for path in /api/auth/me /api/user/me /api/todo/my-tasks; do
+  code=000
+  for i in $(seq 1 90); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' "$GW_HTTP$path" || true)
+    [ "$code" = 401 ] && break
+    sleep 2
+  done
+  echo "   GET $path không token -> $code"
+  [ "$code" = 401 ] || { echo "   Gateway vẫn chưa nạp API sau 3 phút, xem: docker compose logs apim" >&2; exit 1; }
+done
+
 mkdir -p .state
 { printf 'KM_ID=%s\nAPP_C_ID=%s\n' "$KM_ID" "$APP_ID"; for item in "${api_ids[@]}"; do printf '%s\n' "${item/|/_ID=}"; done; } > .state/ids-c
 echo
