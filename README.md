@@ -6,7 +6,7 @@ Lab thay `gateway` của nrapp bằng WSO2 API Manager 4.7.0 (image công khai `
 | --- | --- | --- |
 | A | Chỉ Todo sau WSO2; WSO2 tự cấp token (Key Manager nội bộ). API `TodoAPI` ở `/todo/1.0.0` | [HUONG-DAN.md](HUONG-DAN.md), mục "Cấu hình A" bên dưới |
 | B | Auth của nrapp làm Key Manager ngoài: WSO2 chỉ kiểm token do Auth cấp | Gộp vào C |
-| **C** | Cơ chế B + đủ hệ thống (Auth, User, Mail, Postgres, Redis, RabbitMQ, Mailpit) + hai web. Test được luồng đăng nhập OTP → giao việc → theo dõi | **[BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md)** |
+| **C** | Cơ chế B + đủ hệ thống (Auth, User, Mail, Postgres, Redis, RabbitMQ, Mailpit) + hai web. Test được luồng đăng nhập OTP → giao việc → theo dõi | **[BAO-CAO-CAU-HINH-C.pdf](BAO-CAO-CAU-HINH-C.pdf)** (bản để đọc, kèm ảnh); nguồn [BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md) |
 
 Khoá học Docker và Kubernetes đi kèm lab: [hoc/README.md](hoc/README.md).
 
@@ -26,7 +26,7 @@ docker compose stop        # tắt, giữ dữ liệu (down -v để xoá sạch
 | http://localhost:8025 | Mailpit: lấy mã OTP | |
 | https://localhost:9443/publisher, `/devportal`, `/admin` | Giao diện WSO2 | `admin` / `admin` |
 
-Mật khẩu chỉ dùng cho lab. Chi tiết, ảnh chụp, giới hạn: [BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md).
+Mật khẩu chỉ dùng cho lab. Chi tiết, ảnh chụp, giới hạn: [BAO-CAO-CAU-HINH-C.pdf](BAO-CAO-CAU-HINH-C.pdf).
 
 ## Thư mục
 
@@ -42,6 +42,8 @@ Mật khẩu chỉ dùng cho lab. Chi tiết, ảnh chụp, giới hạn: [BAO-C
 | `scripts/seed-c.sh` | Tạo tài khoản mẫu |
 | `scripts/test-luong-c.sh`, `lab-lib.sh` | Kiểm thử đầu-cuối bằng curl |
 | `scripts/publish-todo-api.sh`, `smoke-test.sh` | Cấu hình A |
+| `BAO-CAO-CAU-HINH-C.pdf` | Báo cáo cấu hình C bản PDF: bìa, mục lục, ảnh chụp, số trang. Sinh ra từ file `.md` cùng tên |
+| `bao-cao/xuat-pdf.py`, `bao-cao/pdf.css` | Xuất lại PDF sau khi sửa báo cáo: `python3 bao-cao/xuat-pdf.py` (cần `google-chrome`, `poppler-utils`, `python3-markdown-it`) |
 | `bao-cao/anh/` | Ảnh chụp của báo cáo |
 | `hoc/` | Khoá học Docker, Kubernetes |
 | `.state/` | Token, id sinh ra khi chạy script. Không commit |

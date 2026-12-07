@@ -1,0 +1,128 @@
+/* Kiểu trang cho bản PDF của báo cáo. bao-cao/xuat-pdf.py nhúng file này vào HTML rồi in bằng Chrome.
+   Phông: Noto Sans (chữ thường), Noto Sans Mono (mã, sơ đồ). Cả hai đủ dấu tiếng Việt; DejaVu Sans Mono
+   thiếu vài chữ (ả, ẫ, ổ) nên chỉ để dự phòng. */
+
+@page {
+  size: A4;
+  margin: 16mm 15mm 17mm 15mm;
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 7.5pt "Noto Sans", sans-serif;
+    color: #7b8794;
+  }
+}
+@page :first {
+  @bottom-right { content: none; }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+html {
+  font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.5;
+  color: #1f2933;
+}
+body { margin: 0; }
+
+/* ---------- Bìa ---------- */
+.bia { break-after: page; padding-top: 10mm; }
+.bia .nhan {
+  font-size: 8.5pt; letter-spacing: .1em; text-transform: uppercase; color: #52606d;
+}
+.bia h1 { font-size: 30pt; line-height: 1.15; color: #12355b; margin: 5mm 0 3mm; }
+.bia .phu-de { font-size: 14pt; line-height: 1.35; color: #334e68; margin: 0 0 6mm; }
+.bia .gioi-thieu {
+  border-top: 1.5pt solid #12355b; padding-top: 3mm; font-size: 9pt; color: #3e4c59;
+}
+.bia .gioi-thieu p { margin: 0; }
+.bia .o-so { display: flex; gap: 4mm; margin: 7mm 0 7mm; }
+.bia .o-so > div { flex: 1; background: #f0f4f8; border-radius: 4pt; padding: 3.5mm 4mm; }
+.bia .o-so b { display: block; font-size: 19pt; line-height: 1.1; color: #12355b; }
+.bia .o-so span { display: block; margin-top: 1.5mm; font-size: 8.5pt; line-height: 1.4; color: #3e4c59; }
+.bia figure img { width: 100%; max-height: none; }
+
+/* ---------- Mục lục ---------- */
+.muc-luc { break-after: page; }
+.muc-luc h2 { break-before: auto; }
+.muc-luc ol { list-style: none; margin: 0; padding: 0; }
+.muc-luc li { margin: 0; }
+.muc-luc a { display: flex; align-items: baseline; padding: 1.5pt 0; color: inherit; }
+.muc-luc .c2 a { margin-top: 4.5pt; font-weight: 700; color: #12355b; }
+.muc-luc .c3 a { padding-left: 7mm; font-size: 9pt; }
+.muc-luc .cham {
+  flex: 1; min-width: 8mm; margin: 0 3pt;
+  border-bottom: .8pt dotted #9aa5b1; position: relative; top: -2.5pt;
+}
+.muc-luc .trang { min-width: 7mm; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Nội dung ---------- */
+/* padding-top của h2, h3: dấu tiếng Việt trên chữ hoa nhô cao hơn dòng chữ. Tiêu đề nằm đầu trang
+   (margin bị bỏ khi sang trang) thì phần nhô đó bị Chrome vẽ cả sang trang trước, và dấu trang
+   (bookmark) của PDF hiện tên mục lặp đôi. Padding không bị bỏ khi sang trang nên chặn được. */
+h2 {
+  font-size: 16pt; line-height: 1.25; color: #12355b;
+  break-before: page; break-after: avoid;
+  margin: 0 0 9pt; padding: .25em 0 3pt; border-bottom: 1.5pt solid #12355b;
+}
+h3 {
+  font-size: 11.5pt; line-height: 1.3; color: #12355b; break-after: avoid;
+  margin: 12pt 0 5pt; padding-top: .25em;
+}
+h2 + h3 { margin-top: 4pt; }
+p { margin: 0 0 6.5pt; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 7pt; padding-left: 15pt; }
+li { margin: 1.5pt 0; }
+li > p { margin-bottom: 4pt; }
+li:has(figure) { break-inside: avoid; }
+strong { color: #102a43; }
+a { color: #0b5cad; text-decoration: none; }
+.url { font-size: .85em; color: #7b8794; overflow-wrap: anywhere; }
+hr { display: none; }
+
+code, pre, .tep { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+code {
+  font-size: .84em; background: #eef2f6; border-radius: 2pt; padding: .3pt 2.5pt;
+  overflow-wrap: break-word;  /* break-word: bảng vẫn chừa đủ chỗ cho cả cụm mã */
+}
+/* đường dẫn tệp trong repo: trong PDF không bấm mở được nên chỉ in tên */
+.tep { font-size: .84em; color: #243b53; overflow-wrap: break-word; }
+
+pre {
+  font-size: 7.7pt; line-height: 1.45;
+  background: #f6f8fa; border: .6pt solid #d9e2ec; border-left: 3pt solid #486581; border-radius: 3pt;
+  padding: 6pt 9pt; margin: 2pt 0 9pt;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+pre.ngan { break-inside: avoid; }
+pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; }
+/* mỗi dòng một khối: dòng quá dài thì xuống dòng và thụt vào 4 ký tự so với đầu dòng */
+pre .dong { display: block; padding-left: calc(var(--t, 0) * 1ch + 4ch); text-indent: -4ch; }
+/* sơ đồ vẽ bằng ký tự: không xuống dòng, cỡ chữ do script tính cho vừa bề ngang */
+pre.so-do { white-space: pre; overflow-wrap: normal; line-height: 1.38; break-inside: avoid; }
+pre .dat { color: #1a7f37; font-weight: 700; }
+pre .loi { color: #cf222e; font-weight: 700; }
+pre .nhom { color: #12355b; font-weight: 700; }
+pre .tong { color: #1a7f37; font-weight: 700; }
+pre .ly-do { color: #616e7c; }
+pre .cmt { color: #7b8794; }
+
+table { width: 100%; border-collapse: collapse; margin: 3pt 0 10pt; font-size: 8.5pt; line-height: 1.4; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background: #243b53; color: #fff; font-weight: 700; text-align: left; }
+th, td { border: .6pt solid #cbd2d9; padding: 3.5pt 5pt; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f5f7fa; }
+
+figure { margin: 4pt 0 10pt; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 92mm; border: .6pt solid #bcccdc; border-radius: 2pt; }
+figcaption { margin-top: 3pt; font-size: 8pt; color: #52606d; }
+figcaption b { color: #243b53; }
+
+.ghi-chu {
+  background: #fff8e1; border-left: 3pt solid #f0b429; border-radius: 2pt; padding: 5pt 8pt;
+}
