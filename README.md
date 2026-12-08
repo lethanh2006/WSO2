@@ -8,6 +8,8 @@ Lab thay `gateway` của nrapp bằng WSO2 API Manager 4.7.0 (image công khai `
 | B | Auth của nrapp làm Key Manager ngoài: WSO2 chỉ kiểm token do Auth cấp | Gộp vào C |
 | **C** | Cơ chế B + đủ hệ thống (Auth, User, Mail, Postgres, Redis, RabbitMQ, Mailpit) + hai web. Test được luồng đăng nhập OTP → giao việc → theo dõi | **[BAO-CAO-CAU-HINH-C.pdf](BAO-CAO-CAU-HINH-C.pdf)** (bản để đọc, kèm ảnh); nguồn [BAO-CAO-CAU-HINH-C.md](BAO-CAO-CAU-HINH-C.md) |
 
+Báo cáo cấu hình C có hai phần: **Phần I** (mục 1 đến 12) dựng, chạy, kiểm thử lab; **Phần II** (mục 13 đến 26) giải thích WSO2 cho người làm DevOps: các thành phần và đường đi của request, bản phân phối và mô hình triển khai, `deployment.toml`, dữ liệu, khoá, cổng, phát hành API, giới hạn tốc độ, health check, log, mã lỗi, Kubernetes, danh sách kiểm tra trước production, từ điển thuật ngữ.
+
 Khoá học Docker và Kubernetes đi kèm lab: [hoc/README.md](hoc/README.md).
 
 ## Chạy nhanh (cấu hình C)
@@ -42,7 +44,7 @@ Mật khẩu chỉ dùng cho lab. Chi tiết, ảnh chụp, giới hạn: [BAO-C
 | `scripts/seed-c.sh` | Tạo tài khoản mẫu |
 | `scripts/test-luong-c.sh`, `lab-lib.sh` | Kiểm thử đầu-cuối bằng curl |
 | `scripts/publish-todo-api.sh`, `smoke-test.sh` | Cấu hình A |
-| `BAO-CAO-CAU-HINH-C.pdf` | Báo cáo cấu hình C bản PDF: bìa, mục lục, ảnh chụp, số trang. Sinh ra từ file `.md` cùng tên |
+| `BAO-CAO-CAU-HINH-C.pdf` | Báo cáo cấu hình C bản PDF (70 trang, hai phần): bìa, mục lục, ảnh chụp, số trang, phụ lục đáp án. Sinh ra từ file `.md` cùng tên |
 | `bao-cao/xuat-pdf.py`, `bao-cao/pdf.css` | Xuất lại PDF sau khi sửa báo cáo: `python3 bao-cao/xuat-pdf.py` (cần `google-chrome`, `poppler-utils`, `python3-markdown-it`) |
 | `bao-cao/anh/` | Ảnh chụp của báo cáo |
 | `hoc/` | Khoá học Docker, Kubernetes |
