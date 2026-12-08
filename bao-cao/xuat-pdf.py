@@ -302,24 +302,36 @@ def chuan_bi(van_ban: str) -> dict:
     gioi_thieu, _ = chuyen(md, gioi_thieu_md, da_dung)
     than, muc_luc = chuyen(md, than_md, da_dung)
 
-    # <details> (đáp án phần tự kiểm tra) không gập được trên giấy: chuyển xuống phụ lục cuối tài liệu.
+    # <details> (đáp án phần tự kiểm tra) không gập được trên giấy: chuyển hết xuống phụ lục cuối tài liệu,
+    # mỗi khối thành một tiểu mục "Đáp án mục N" (N là mục chứa khối đó).
+    ten_pl = "Phụ lục: Đáp án phần Tự kiểm tra"
+    khoi, muc_pl, cat = [], [], []
+    for m in re.finditer(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", than, re.S):
+        h2 = list(re.finditer(r'<h2 id="([^"]+)">(\d+)\.', than[:m.start()]))
+        if not h2:
+            loi("khối <details> phải nằm trong một mục có đánh số")
+        id_muc, so = h2[-1].group(1), h2[-1].group(2)
+        id_da = f"dap-an-{so}"
+        khoi.append(f'<h3 id="{id_da}">Đáp án mục {so}</h3>'
+                    f'<p>Câu hỏi ở <a href="#{id_muc}">mục {so}</a>.</p>{m.group(2)}')
+        muc_pl.append((3, f"Đáp án mục {so}", id_da))
+        cat.append((m.start(), m.end(), id_da))
+    for dau, cuoi, id_da in reversed(cat):
+        than = (than[:dau] + f'<p class="ghi-chu">Đáp án nằm ở <a href="#{id_da}">phụ lục cuối tài liệu</a>.</p>'
+                + than[cuoi:])
     phu_luc = ""
-    m = re.search(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", than, re.S)
-    if m:
-        ten_pl = "Phụ lục: Đáp án phần Tự kiểm tra"
-        muc_10 = next((id_ for _, chu, id_ in muc_luc if "Tự kiểm tra" in chu), "")
-        cau_hoi = f'Câu hỏi ở <a href="#{muc_10}">mục 10</a>.' if muc_10 else ""
-        phu_luc = (f'<section class="phu-luc"><h2 id="dap-an">{ten_pl}</h2>'
-                   f"<p>{cau_hoi}</p>{m.group(2)}</section>")
-        than = (than[:m.start()]
-                + '<p class="ghi-chu">Đáp án nằm ở <a href="#dap-an">phụ lục cuối tài liệu</a>.</p>'
-                + than[m.end():])
-        muc_luc.append((2, ten_pl, "dap-an"))
+    if khoi:
+        phu_luc = f'<section class="phu-luc"><h2 id="dap-an">{ten_pl}</h2>{"".join(khoi)}</section>'
+        muc_luc += [(2, ten_pl, "dap-an")] + muc_pl
 
-    muc_luc = [x for x in muc_luc if x[0] in (2, 3)]
+    # cấp 1 là các "Phần" (h1 trong thân báo cáo), cấp 2 là mục, cấp 3 là tiểu mục
+    muc_luc = [x for x in muc_luc if x[0] in (1, 2, 3)]
+    co_phan_ii = any(cap == 1 and chu.startswith("Phần II") for cap, chu, _ in muc_luc)
     tong = re.search(r"Tổng: (\d+) đạt, (\d+) lỗi", van_ban)
     o_kiem_thu = (f"<div><b>{tong.group(1)}/{int(tong.group(1)) + int(tong.group(2))}</b>"
                   f"<span>phép thử tự động đạt<br>scripts/test-luong-c.sh</span></div>") if tong else ""
+    o_phan_ii = ("<div><b>Phần II</b><span>WSO2 cho DevOps:<br>triển khai và vận hành</span></div>"
+                 if co_phan_ii else "")
     chinh, _, phu = tieu_de.partition(":")
     anh_bia = LAB / ANH_BIA
     if not anh_bia.is_file():
@@ -333,6 +345,7 @@ def chuan_bi(van_ban: str) -> dict:
 {o_kiem_thu}
 <div><b>1 lệnh</b><span>bật cả lab chạy nền<br>scripts/lab-up.sh</span></div>
 <div><b>2 web</b><span>cổng nhân viên :3002<br>cổng quản trị :3003</span></div>
+{o_phan_ii}
 </div>
 <figure><img src="{anh_bia.as_uri()}" alt="Cổng quản trị thấy việc đã hoàn tất">
 <figcaption>Cổng quản trị sau khi nhân viên bấm "Hoàn thành": việc đã "Hoàn tất", tiến độ 100%

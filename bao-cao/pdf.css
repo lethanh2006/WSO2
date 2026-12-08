@@ -81,6 +81,7 @@ li > p { margin-bottom: 4pt; }
 li:has(figure) { break-inside: avoid; }
 strong { color: #102a43; }
 a { color: #0b5cad; text-decoration: none; }
+a[href^="#muc-"] { white-space: nowrap; }  /* "mục 13.4" không bị bẻ đôi, kể cả trong cột hẹp */
 .url { font-size: .85em; color: #7b8794; overflow-wrap: anywhere; }
 hr { display: none; }
 
@@ -126,3 +127,17 @@ figcaption b { color: #243b53; }
 .ghi-chu {
   background: #fff8e1; border-left: 3pt solid #f0b429; border-radius: 2pt; padding: 5pt 8pt;
 }
+
+/* ---------- Trang mở đầu mỗi phần (h1 trong thân báo cáo) ---------- */
+/* Dùng padding-top, không dùng margin, vì lý do ghi ở h2: margin bị bỏ khi tiêu đề nằm đầu trang. */
+main h1 {
+  font-size: 22pt; line-height: 1.2; color: #12355b;
+  break-before: page; break-after: avoid;
+  margin: 0 0 7mm; padding: 42mm 0 4mm; border-bottom: 2.5pt solid #12355b;
+}
+main h1 + p { font-size: 10.5pt; }
+.muc-luc .c1 a {
+  margin-top: 10pt; padding: 2.5pt 0; border-bottom: 1pt solid #12355b;
+  font-size: 8.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #334e68;
+}
+.muc-luc .c1:first-child a { margin-top: 2pt; }
