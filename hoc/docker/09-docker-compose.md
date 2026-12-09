@@ -279,6 +279,4 @@ docker compose down -v             # xóa cả volume: MẤT DỮ LIỆU
 
 ---
 
-**Hết phần 1.** Kiểm tra: bạn có giải thích được từng dòng của [../../Dockerfile](../../Dockerfile) và bản `compose.yaml` cấu hình A (`git show 99c2b64:compose.yaml`) không? Nếu được, sang phần 2.
-
-**Tiếp theo:** [Bài 10: Vì sao cần Kubernetes](../k8s/10-vi-sao-can-kubernetes.md)
+**Hết khóa.** Kiểm tra: bạn có giải thích được từng dòng của [../../Dockerfile](../../Dockerfile) và bản `compose.yaml` cấu hình A (`git show 99c2b64:compose.yaml`) không?

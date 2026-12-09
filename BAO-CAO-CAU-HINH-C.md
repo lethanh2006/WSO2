@@ -61,7 +61,7 @@ Phần này kể lại việc đã làm: vì sao lần trước test web bị l�
 
 ## 1. Vấn đề: vì sao lần trước test web bị lỗi
 
-Lab trước đây là **cấu hình A** ([HUONG-DAN.md](HUONG-DAN.md)): chỉ có 3 container `apim`, `mongo`, `todo`. WSO2 tự cấp token cho một ứng dụng thử, và chỉ có API Todo.
+Lab trước đây là **cấu hình A**: chỉ có 3 container `apim`, `mongo`, `todo`. WSO2 tự cấp token cho một ứng dụng thử, và chỉ có API Todo.
 
 Hai web của nrapp không dùng được với lab đó, vì ngay bước đầu tiên chúng đã cần những thứ lab không có:
 
@@ -73,7 +73,7 @@ Hai web của nrapp không dùng được với lab đó, vì ngay bước đầ
 | Hồ sơ, danh bạ để chọn người phụ trách (`/api/user/...`) | User | Không |
 | Tên người phụ trách trong danh sách việc | Todo hỏi User | Không có User để hỏi |
 
-Nên muốn test "đăng nhập xong giao việc", phải dựng **đủ chuỗi**: Auth, User, Mail cùng các CSDL và hàng đợi của chúng, và WSO2 phải tin token do Auth cấp. Trong [HUONG-DAN.md](HUONG-DAN.md), việc "WSO2 tin token do Auth cấp" được gọi là **cấu hình B** (Auth làm Key Manager ngoài). **Cấu hình C** = cơ chế của B + chạy đủ cả hệ thống và hai web để test luồng thật.
+Nên muốn test "đăng nhập xong giao việc", phải dựng **đủ chuỗi**: Auth, User, Mail cùng các CSDL và hàng đợi của chúng, và WSO2 phải tin token do Auth cấp. Việc "WSO2 tin token do Auth cấp" được gọi là **cấu hình B** (Auth làm Key Manager ngoài). **Cấu hình C** = cơ chế của B + chạy đủ cả hệ thống và hai web để test luồng thật.
 
 ---
 
@@ -1409,7 +1409,7 @@ Hai câu hỏi khác nhau, hai cách xử lý khác nhau:
 - **Liveness** (còn sống không): tiến trình còn chạy và trả lời được không. Hỏng thì **khởi động lại** container.
 - **Readiness** (sẵn sàng chưa): đã nhận được request thật chưa. Chưa thì **đừng chuyển request tới** (rút khỏi cân bằng tải), nhưng cũng đừng khởi động lại.
 
-WSO2 khởi động mất khoảng 77 giây, nên còn cần cho nó thời gian khởi động mà không bị kiểm liveness giết giữa chừng (Kubernetes có `startupProbe` cho việc này; bài [hoc/k8s/18-probe-va-tai-nguyen.md](hoc/k8s/18-probe-va-tai-nguyen.md) của khoá học giải thích ba loại probe).
+WSO2 khởi động mất khoảng 77 giây, nên còn cần cho nó thời gian khởi động mà không bị kiểm liveness giết giữa chừng (Kubernetes có `startupProbe` cho việc này).
 
 | Kiểm | Gọi | Lab trả |
 | --- | --- | --- |
@@ -1645,7 +1645,7 @@ helm install apim-gw wso2/wso2am-universal-gw --version 4.7.0-1 -n apim --depend
 
 ### 23.3 Từ Compose của lab sang Kubernetes
 
-Ánh xạ khái niệm, để thấy lab đã tập đúng những gì (các bài [hoc/k8s/](hoc/k8s/) của khoá học giải thích từng đối tượng):
+Ánh xạ khái niệm, để thấy lab đã tập đúng những gì:
 
 | Lab (Docker Compose) | Kubernetes |
 | --- | --- |

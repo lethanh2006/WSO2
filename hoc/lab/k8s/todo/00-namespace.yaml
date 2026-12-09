@@ -1,5 +1,0 @@
-# Bài 19: mọi thứ của bài tổng hợp nằm trong namespace riêng, xóa một lệnh là sạch.
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: todo-lab
